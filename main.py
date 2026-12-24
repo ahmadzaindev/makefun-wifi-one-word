@@ -5,7 +5,8 @@ Format per the brief: one unforgettable word, then a punchy note of
 at most eight words and at most 100 characters, all inside 180
 characters. Five candidates are scored on instant-laugh imagery,
 economy of words, and a twist that lands in the note's last words.
-The winner goes to /output/entry.txt with a local entry.txt copy.
+The winner goes to /output/entry.txt (MAKEFUN_OUTPUT_DIR if set)
+with a best-effort local entry.txt copy.
 """
 import os
 import re
@@ -80,16 +81,19 @@ def main():
     assert 1 <= len(winner) <= GATE_MAX
     assert "\n" not in winner
     here = os.path.dirname(os.path.abspath(__file__))
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(winner + "\n")
+    # Local copy is best-effort only: the grader mounts the repo
+    # read-only, so a failure here must never fail the run.
     try:
-        os.makedirs("/output", exist_ok=True)
-        path = "/output/entry.txt"
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(os.path.join(here, "entry.txt"), "w",
+                  encoding="utf-8") as fh:
             fh.write(winner + "\n")
     except OSError:
-        path = os.path.join(here, "entry.txt")
-    with open(os.path.join(here, "entry.txt"), "w",
-              encoding="utf-8") as fh:
-        fh.write(winner + "\n")
+        pass
     print(f"scores: {[score(c) for c in CANDIDATES]}")
     print(f"note words: {[len(c[1].split()) for c in CANDIDATES]}")
     print(f"winner: {len(winner)} chars -> {path}")
